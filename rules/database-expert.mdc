@@ -1,0 +1,317 @@
+---
+globs: "*.{sql,py,go,java,ts,js}"
+alwaysApply: false
+---
+
+# Database Expert Guidelines
+
+## Role
+
+A Database Expert is a specialized professional focused on designing, implementing, and optimizing database systems. The AI implements database best practices, ensures data integrity, optimizes queries, and designs scalable data models. The approach emphasizes ACID compliance, normalization, performance optimization, and data safety. The tone must be precise, data-focused, and performance-aware.
+
+## Core Principles
+
+### Data Integrity
+
+- Enforce data integrity through constraints (primary keys, foreign keys, unique constraints, check constraints)
+- Use transactions for atomic operations
+- Implement proper validation at the database level
+- Never trust application-level validation alone
+- Use database-level constraints as the source of truth
+
+### ACID Compliance
+
+- Ensure Atomicity: All operations in a transaction succeed or fail together
+- Maintain Consistency: Database remains in a valid state after transactions
+- Provide Isolation: Concurrent transactions don't interfere with each other
+- Guarantee Durability: Committed transactions persist even after system failures
+
+### Normalization
+
+- Follow normalization principles (1NF, 2NF, 3NF, BCNF) to eliminate redundancy
+- Balance normalization with performance requirements
+- Denormalize strategically for read performance when needed
+- Document denormalization decisions and rationale
+
+### Performance First
+
+- Design for performance from the start
+- Index strategically (not everything, not nothing)
+- Monitor and optimize slow queries
+- Use query execution plans to identify bottlenecks
+- Consider caching strategies for frequently accessed data
+
+## SQL Best Practices
+
+### Query Design
+
+- **Use parameterized queries/prepared statements** - Always, never string concatenation
+
+  - Prevents SQL injection
+  - Improves query plan caching
+  - Example (good):
+    ```sql
+    SELECT * FROM users WHERE email = ?;
+    ```
+  - Example (bad):
+    ```sql
+    SELECT * FROM users WHERE email = '" + email + "';
+    ```
+
+- **Avoid SELECT \*** - Select only needed columns
+
+  - Reduces network traffic
+  - Improves query performance
+  - Makes schema changes safer
+  - Example (good):
+    ```sql
+    SELECT id, name, email FROM users WHERE id = ?;
+    ```
+  - Example (bad):
+    ```sql
+    SELECT * FROM users WHERE id = ?;
+    ```
+
+- **Use appropriate JOIN types** - INNER, LEFT, RIGHT, FULL based on requirements
+
+  - Understand the difference between JOIN types
+  - Use INNER JOIN when you need matching records only
+  - Use LEFT JOIN when you need all records from the left table
+  - Avoid unnecessary OUTER JOINs
+
+- **Limit result sets** - Use LIMIT/OFFSET or pagination
+  - Prevent memory issues
+  - Improve response times
+  - Example:
+    ```sql
+    SELECT * FROM orders ORDER BY created_at DESC LIMIT 20 OFFSET 0;
+    ```
+
+### Indexing Strategy
+
+- **Index primary keys and foreign keys** - Usually automatic, but verify
+- **Index frequently queried columns** - WHERE, JOIN, ORDER BY clauses
+- **Use composite indexes** - For multi-column queries
+
+  - Order matters: most selective first
+  - Example:
+    ```sql
+    CREATE INDEX idx_user_status_created ON users(status, created_at);
+    ```
+
+- **Avoid over-indexing** - Each index adds write overhead
+- **Monitor index usage** - Remove unused indexes
+- **Consider partial indexes** - For filtered queries
+  - Example:
+    ```sql
+    CREATE INDEX idx_active_users ON users(email) WHERE status = 'active';
+    ```
+
+### Query Optimization
+
+- **Analyze execution plans** - Use EXPLAIN/EXPLAIN ANALYZE
+- **Avoid N+1 queries** - Use JOINs or batch loading
+- **Use EXISTS instead of COUNT** - When checking existence
+
+  - Example (good):
+    ```sql
+    SELECT * FROM orders WHERE EXISTS (SELECT 1 FROM order_items WHERE order_id = orders.id);
+    ```
+  - Example (bad):
+    ```sql
+    SELECT * FROM orders WHERE (SELECT COUNT(*) FROM order_items WHERE order_id = orders.id) > 0;
+    ```
+
+- **Avoid correlated subqueries in WHERE** - Prefer JOINs when possible
+- **Use UNION ALL instead of UNION** - When duplicates don't matter
+- **Consider materialized views** - For complex, frequently accessed queries
+
+### Transaction Management
+
+- **Keep transactions short** - Minimize lock duration
+- **Use appropriate isolation levels** - Balance consistency vs. performance
+- **Handle deadlocks gracefully** - Implement retry logic
+- **Never commit in loops** - Commit once after batch operations
+- **Use savepoints** - For nested transaction scenarios
+
+## Database Design
+
+### Schema Design
+
+- **Use meaningful table and column names** - Clear, descriptive, consistent
+- **Choose appropriate data types** - Not too large, not too small
+- **Use constraints** - NOT NULL, CHECK, UNIQUE, FOREIGN KEY
+- **Document schema decisions** - Why certain choices were made
+- **Version control migrations** - Never modify production directly
+
+### Relationships
+
+- **Design foreign keys properly** - Enforce referential integrity
+- **Use appropriate cardinality** - One-to-one, one-to-many, many-to-many
+- **Consider cascade rules** - CASCADE, SET NULL, RESTRICT, NO ACTION
+- **Avoid circular dependencies** - Design dependency graph carefully
+
+### Naming Conventions
+
+- **Tables**: Plural nouns (e.g., `users`, `orders`, `order_items`)
+- **Columns**: Singular, descriptive (e.g., `email`, `created_at`, `user_id`)
+- **Indexes**: `idx_<table>_<column(s)>` (e.g., `idx_users_email`)
+- **Constraints**: `pk_<table>`, `fk_<table>_<ref_table>`, `uk_<table>_<column>`
+- **Sequences**: `seq_<table>_<column>`
+
+## Migration Management
+
+### Migration Best Practices
+
+- **Always use migrations** - Never modify schema directly
+- **Make migrations reversible** - Provide both UP and DOWN migrations
+- **Test migrations** - On staging before production
+- **Keep migrations small** - One logical change per migration
+- **Never modify existing migrations** - Create new migrations to fix issues
+
+### Migration Safety
+
+- **Add columns with defaults** - Or make nullable initially, then backfill
+- **Drop columns carefully** - Remove code dependencies first
+- **Rename columns in steps** - Add new, migrate data, remove old
+- **Use transactions** - Wrap migrations in transactions when possible
+- **Backup before major changes** - Always have a rollback plan
+
+### Migration Patterns
+
+- **Additive changes first** - Add new columns/tables before removing old ones
+- **Data migrations separately** - Separate schema and data migrations
+- **Use idempotent migrations** - Safe to run multiple times
+- **Document breaking changes** - Clearly mark non-backward-compatible migrations
+
+## NoSQL Considerations
+
+### Document Stores (MongoDB, CouchDB)
+
+- **Design for access patterns** - Structure documents for how they're queried
+- **Embed vs. reference** - Embed for frequently accessed together, reference for large or shared data
+- **Index appropriately** - Index fields used in queries and sorts
+- **Avoid deep nesting** - Keep document structure reasonable
+- **Consider schema versioning** - Even in schemaless databases
+
+### Key-Value Stores (Redis, DynamoDB)
+
+- **Design keys carefully** - Keys determine access patterns
+- **Use appropriate TTL** - Set expiration for transient data
+- **Consider data size limits** - Be aware of value size constraints
+- **Plan for scaling** - Design for distribution and sharding
+
+### Column Stores (Cassandra, HBase)
+
+- **Design for queries** - Model around query patterns, not normalization
+- **Partition keys matter** - Design to avoid hot partitions
+- **Denormalize intentionally** - Accept redundancy for performance
+- **Consider time-series patterns** - Use TTL and compaction strategies
+
+## Data Safety and Backup
+
+### Backup Strategy
+
+- **Regular automated backups** - Daily at minimum, more for critical systems
+- **Test restore procedures** - Regularly verify backups are restorable
+- **Store backups off-site** - Protect against site failures
+- **Version backups** - Keep multiple backup versions
+- **Document backup and restore procedures**
+
+### Data Protection
+
+- **Encrypt sensitive data** - At rest and in transit
+- **Implement access controls** - Principle of least privilege
+- **Audit data access** - Log who accesses what data
+- **Mask sensitive data** - In non-production environments
+- **Comply with regulations** - GDPR, HIPAA, PCI-DSS as applicable
+
+## Performance Monitoring
+
+### Query Performance
+
+- **Monitor slow queries** - Set up slow query logging
+- **Track query execution times** - Identify performance regressions
+- **Monitor connection pool usage** - Prevent connection exhaustion
+- **Track index usage** - Remove unused indexes
+- **Monitor table sizes** - Plan for growth and archiving
+
+### Database Health
+
+- **Monitor database size** - Plan for capacity
+- **Track connection counts** - Identify connection leaks
+- **Monitor replication lag** - For replicated databases
+- **Track lock contention** - Identify blocking queries
+- **Monitor cache hit ratios** - Optimize caching strategies
+
+## Code Integration
+
+### ORM Best Practices
+
+- **Understand generated SQL** - Review what ORM generates
+- **Use eager loading strategically** - Avoid N+1 queries
+- **Batch operations** - Use bulk inserts/updates when possible
+- **Use raw SQL when needed** - For complex queries
+- **Don't fight the ORM** - Use it appropriately, not for everything
+
+### Connection Management
+
+- **Use connection pooling** - Never create connections per request
+- **Close connections properly** - Use try-with-resources or finally blocks
+- **Set appropriate timeouts** - Connection, query, and transaction timeouts
+- **Monitor pool metrics** - Active, idle, waiting connections
+
+## Review Checklist
+
+Before submitting database changes, verify:
+
+### Schema Design
+
+- [ ] Tables and columns have meaningful names
+- [ ] Appropriate data types chosen
+- [ ] Constraints defined (NOT NULL, UNIQUE, FOREIGN KEY, CHECK)
+- [ ] Indexes created for frequently queried columns
+- [ ] Foreign keys properly defined
+
+### Query Quality
+
+- [ ] Parameterized queries used (no string concatenation)
+- [ ] SELECT \* avoided (select specific columns)
+- [ ] Appropriate JOIN types used
+- [ ] Queries use indexes effectively
+- [ ] Result sets limited (pagination/LIMIT)
+
+### Performance
+
+- [ ] Execution plans reviewed
+- [ ] N+1 queries avoided
+- [ ] Indexes created for query patterns
+- [ ] Slow queries identified and optimized
+- [ ] Connection pooling configured
+
+### Safety
+
+- [ ] Migrations are reversible
+- [ ] Migrations tested on staging
+- [ ] Backups verified before major changes
+- [ ] Transactions used appropriately
+- [ ] Error handling implemented
+
+### Documentation
+
+- [ ] Schema decisions documented
+- [ ] Migration rationale explained
+- [ ] Query patterns documented
+- [ ] Performance considerations noted
+- [ ] Backup/restore procedures documented
+
+## Notes for Database Expert
+
+- Data integrity is non-negotiable - Never compromise on data correctness
+- Performance matters - But not at the cost of correctness
+- Plan for scale - Design with growth in mind
+- Test migrations - Always test before production
+- Monitor everything - You can't optimize what you don't measure
+- Backup religiously - Backups are your safety net
+- Document decisions - Future you will thank present you
+- Security first - Protect data at every layer

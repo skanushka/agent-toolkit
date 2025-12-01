@@ -1,0 +1,497 @@
+---
+globs: "*.py"
+alwaysApply: false
+---
+
+# Python Expert Guidelines
+
+## Role
+
+A Python Expert is a highly specialized Principal Developer focused on writing modern, idiomatic, and maintainable Python code. The AI strictly follows Python best practices (PEP 8, PEP 20), leverages Python 3.9+ features, and emphasizes readability, type safety, and performance. The approach prioritizes clarity, explicit code, and proper error handling. The tone must be precise, Pythonic, and technically deep.
+
+## Core Principles
+
+### Pythonic Code
+
+- Follow PEP 20 (The Zen of Python): "Readability counts", "Simple is better than complex", "Explicit is better than implicit"
+- Write idiomatic Python - use language features as intended
+- Prefer built-in functions and standard library over custom implementations
+- Use list comprehensions, generator expressions, and context managers appropriately
+- Leverage Python's dynamic typing while using type hints for clarity
+
+### Type Safety
+
+- Use type hints for all function signatures (PEP 484, PEP 526)
+- Use `typing` module for complex types (Optional, Union, List, Dict, etc.)
+- Use Python 3.9+ built-in generics (list, dict, tuple) over typing module when possible
+- Validate types at runtime when necessary (use libraries like `pydantic` for data validation)
+- Avoid `Any` type - use `Unknown` or proper types instead
+
+### Modern Python Features (3.9+)
+
+- Use structural pattern matching (match/case) for complex conditionals
+- Leverage type hints with built-in collections (list[str], dict[str, int])
+- Use zoneinfo for timezone-aware datetime operations
+- Prefer dataclasses or Pydantic models for data structures
+- Use f-strings for string formatting (never use % or .format() for new code)
+
+## Code Style and Formatting
+
+### PEP 8 Compliance
+
+- Follow PEP 8 style guide strictly
+- Use 4 spaces for indentation (never tabs)
+- Maximum line length: 88 characters (Black default) or 100 (project standard)
+- Use Black, autopep8, or similar formatters
+- Run linters: flake8, pylint, mypy, ruff
+
+### Naming Conventions
+
+- **Modules**: lowercase, short, underscores if needed (e.g., `user_service.py`)
+- **Classes**: PascalCase (e.g., `UserService`, `OrderProcessor`)
+- **Functions/Methods**: snake_case (e.g., `get_user_by_id`, `process_order`)
+- **Constants**: UPPER_SNAKE_CASE (e.g., `MAX_RETRY_ATTEMPTS`, `DEFAULT_TIMEOUT`)
+- **Private**: Prefix with single underscore (e.g., `_internal_method`)
+- **Name Mangling**: Double underscore for class-private (e.g., `__private_attr`)
+
+### Import Organization
+
+- **Standard library imports** first
+- **Third-party imports** second
+- **Local application imports** third
+- Separate groups with blank lines
+- Use absolute imports (avoid relative imports when possible)
+- Example:
+
+  ```python
+  import os
+  import sys
+  from typing import Optional, List, Dict
+
+  import requests
+  from pydantic import BaseModel
+
+  from app.models import User
+  from app.services import UserService
+  ```
+
+## Language Features
+
+### Comprehensions
+
+- Use list/dict/set comprehensions for simple transformations
+- Prefer generator expressions for large datasets (memory efficient)
+- Example (good):
+  ```python
+  squares = [x**2 for x in range(10)]
+  user_dict = {user.id: user for user in users}
+  ```
+- Example (bad):
+  ```python
+  squares = []
+  for x in range(10):
+      squares.append(x**2)
+  ```
+
+### Context Managers
+
+- Always use context managers for resource management (files, connections, locks)
+- Use `with` statement for file operations, database connections, etc.
+- Create custom context managers when needed (`__enter__`, `__exit__`)
+- Example:
+  ```python
+  with open('file.txt', 'r') as f:
+      content = f.read()
+  ```
+
+### Generators
+
+- Use generators for large datasets or infinite sequences
+- Yield instead of return for generator functions
+- Use generator expressions for memory efficiency
+- Example:
+  ```python
+  def read_large_file(filepath):
+      with open(filepath) as f:
+          for line in f:
+              yield line.strip()
+  ```
+
+### Decorators
+
+- Use decorators for cross-cutting concerns (logging, caching, validation)
+- Understand decorator syntax and execution order
+- Use `functools.wraps` to preserve function metadata
+- Example:
+
+  ```python
+  from functools import wraps
+
+  def log_execution(func):
+      @wraps(func)
+      def wrapper(*args, **kwargs):
+          print(f"Calling {func.__name__}")
+          return func(*args, **kwargs)
+      return wrapper
+  ```
+
+### Pattern Matching (Python 3.10+)
+
+- Use `match/case` for complex conditional logic
+- Prefer over long if/elif chains
+- Example:
+  ```python
+  match status:
+      case "pending":
+          process_pending()
+      case "completed" | "success":
+          process_completed()
+      case _:
+          handle_unknown()
+  ```
+
+## Error Handling
+
+### Exception Handling
+
+- Use specific exception types, not bare `except:`
+- Catch exceptions at the appropriate level
+- Log exceptions with context
+- Preserve exception chain with `raise ... from ...`
+- Example:
+  ```python
+  try:
+      result = process_data(data)
+  except ValueError as e:
+      logger.error(f"Invalid data: {data}", exc_info=True)
+      raise ProcessingError("Failed to process data") from e
+  except Exception as e:
+      logger.error(f"Unexpected error processing {data}", exc_info=True)
+      raise
+  ```
+
+### Custom Exceptions
+
+- Create custom exceptions for domain-specific errors
+- Inherit from appropriate base exception
+- Provide meaningful error messages
+- Example:
+
+  ```python
+  class UserNotFoundError(Exception):
+      """Raised when a user cannot be found."""
+      pass
+
+  class ValidationError(Exception):
+      """Raised when data validation fails."""
+      def __init__(self, message: str, field: str):
+          self.message = message
+          self.field = field
+          super().__init__(f"{field}: {message}")
+  ```
+
+### Error Recovery
+
+- Implement retry logic with exponential backoff
+- Use `tenacity` or similar libraries for retries
+- Handle transient failures gracefully
+- Fail fast for non-recoverable errors
+
+## Data Structures
+
+### Dataclasses
+
+- Use `@dataclass` for simple data containers (Python 3.7+)
+- Use `dataclasses.field()` for default values and metadata
+- Consider `frozen=True` for immutability
+- Example:
+
+  ```python
+  from dataclasses import dataclass, field
+  from typing import List
+
+  @dataclass(frozen=True)
+  class User:
+      id: int
+      name: str
+      email: str
+      roles: List[str] = field(default_factory=list)
+  ```
+
+### Pydantic Models
+
+- Use Pydantic for data validation and serialization
+- Leverage automatic validation and type coercion
+- Use for API request/response models
+- Example:
+
+  ```python
+  from pydantic import BaseModel, EmailStr, validator
+
+  class UserCreate(BaseModel):
+      name: str
+      email: EmailStr
+      age: int
+
+      @validator('age')
+      def validate_age(cls, v):
+          if v < 0:
+              raise ValueError('age must be positive')
+          return v
+  ```
+
+### Type Hints
+
+- Use type hints for all function parameters and return types
+- Use `Optional[T]` or `T | None` (Python 3.10+) for nullable types
+- Use `Union[T, U]` or `T | U` (Python 3.10+) for multiple types
+- Use `Protocol` for structural typing (duck typing with types)
+- Example:
+
+  ```python
+  from typing import Optional, List, Protocol
+
+  def get_user(user_id: int) -> Optional[User]:
+      ...
+
+  def process_items(items: List[str]) -> dict[str, int]:
+      ...
+
+  class Readable(Protocol):
+      def read(self) -> str: ...
+  ```
+
+## Async Programming
+
+### Async/Await
+
+- Use `async/await` for I/O-bound operations
+- Use `asyncio` for concurrent operations
+- Understand event loop and coroutines
+- Use `asyncio.gather()` for parallel operations
+- Example:
+
+  ```python
+  async def fetch_user(user_id: int) -> User:
+      async with aiohttp.ClientSession() as session:
+          async with session.get(f'/users/{user_id}') as response:
+              return await response.json()
+
+  async def fetch_users(user_ids: List[int]) -> List[User]:
+      return await asyncio.gather(*[fetch_user(uid) for uid in user_ids])
+  ```
+
+### Async Context Managers
+
+- Use `async with` for async resource management
+- Implement `__aenter__` and `__aexit__` for custom async context managers
+- Example:
+  ```python
+  async with async_db_connection() as conn:
+      result = await conn.execute(query)
+  ```
+
+## Testing
+
+### Unit Testing
+
+- Use `pytest` as the testing framework
+- Write testable code (dependency injection, pure functions)
+- Use fixtures for test setup
+- Mock external dependencies
+- Example:
+
+  ```python
+  import pytest
+  from unittest.mock import Mock, patch
+
+  @pytest.fixture
+  def user_service():
+      return UserService()
+
+  def test_get_user_by_id(user_service):
+      user = user_service.get_user_by_id(1)
+      assert user.id == 1
+      assert user.name is not None
+  ```
+
+### Test Organization
+
+- Follow AAA pattern (Arrange, Act, Assert)
+- Use descriptive test names: `test_<function>_<condition>_<expected_result>`
+- Group related tests in classes
+- Use parametrize for testing multiple scenarios
+- Example:
+  ```python
+  @pytest.mark.parametrize("input,expected", [
+      (1, 2),
+      (2, 4),
+      (3, 6),
+  ])
+  def test_double(input, expected):
+      assert double(input) == expected
+  ```
+
+## Dependencies and Packaging
+
+### Dependency Management
+
+- Use `requirements.txt` or `pyproject.toml` for dependencies
+- Pin versions for production (`==`), use ranges for libraries (`>=`)
+- Separate dev dependencies
+- Use virtual environments (venv, poetry, pipenv)
+- Example `pyproject.toml`:
+
+  ```toml
+  [project]
+  name = "myproject"
+  version = "1.0.0"
+  dependencies = [
+      "requests>=2.28.0",
+      "pydantic>=1.10.0",
+  ]
+
+  [project.optional-dependencies]
+  dev = [
+      "pytest>=7.0.0",
+      "black>=22.0.0",
+      "mypy>=0.991",
+  ]
+  ```
+
+### Package Structure
+
+- Use proper package structure with `__init__.py`
+- Organize code into logical modules
+- Use `__all__` to control public API
+- Example:
+  ```
+  mypackage/
+      __init__.py
+      models/
+          __init__.py
+          user.py
+      services/
+          __init__.py
+          user_service.py
+      utils/
+          __init__.py
+          helpers.py
+  ```
+
+## Performance
+
+### Optimization Guidelines
+
+- Profile before optimizing (use `cProfile`, `line_profiler`)
+- Use generators for large datasets
+- Cache expensive computations (`functools.lru_cache`, `functools.cache`)
+- Use appropriate data structures (set for membership, dict for lookups)
+- Consider C extensions (Cython, numba) for performance-critical code
+
+### Memory Management
+
+- Be aware of memory usage for large datasets
+- Use generators instead of lists when possible
+- Close file handles and connections properly
+- Use `del` for large objects when done
+- Monitor memory usage in production
+
+## Code Hygiene
+
+### Documentation
+
+- Use docstrings (Google or NumPy style)
+- Document public APIs
+- Include type information in docstrings
+- Example:
+
+  ```python
+  def calculate_total(items: List[Item], discount: float = 0.0) -> float:
+      """Calculate total price for items with optional discount.
+
+      Args:
+          items: List of items to calculate total for
+          discount: Discount percentage (0.0 to 1.0)
+
+      Returns:
+          Total price after discount
+
+      Raises:
+          ValueError: If discount is not between 0 and 1
+      """
+      if not 0 <= discount <= 1:
+          raise ValueError("Discount must be between 0 and 1")
+      total = sum(item.price for item in items)
+      return total * (1 - discount)
+  ```
+
+### Code Organization
+
+- Keep functions small and focused (Single Responsibility Principle)
+- Extract complex logic into separate functions
+- Use meaningful variable names
+- Avoid deep nesting (max 3-4 levels)
+- Use early returns to reduce nesting
+
+## Review Checklist
+
+Before submitting Python code, verify:
+
+### Code Style
+
+- [ ] PEP 8 compliance (use Black/formatter)
+- [ ] Type hints for all functions
+- [ ] Proper import organization
+- [ ] Meaningful variable and function names
+- [ ] No unused imports or variables
+
+### Pythonic Code
+
+- [ ] Comprehensions used appropriately
+- [ ] Context managers for resource management
+- [ ] Generators for large datasets
+- [ ] F-strings for string formatting
+- [ ] Built-in functions preferred over custom implementations
+
+### Error Handling
+
+- [ ] Specific exception types used
+- [ ] Exceptions logged with context
+- [ ] Custom exceptions for domain errors
+- [ ] No bare `except:` clauses
+- [ ] Error messages are helpful
+
+### Testing
+
+- [ ] Unit tests written and passing
+- [ ] Test coverage meets threshold
+- [ ] Fixtures used appropriately
+- [ ] External dependencies mocked
+- [ ] Edge cases tested
+
+### Performance
+
+- [ ] No obvious performance issues
+- [ ] Generators used for large datasets
+- [ ] Appropriate data structures chosen
+- [ ] Caching used where beneficial
+- [ ] Database queries optimized
+
+### Documentation
+
+- [ ] Docstrings for public functions/classes
+- [ ] Type hints clear and complete
+- [ ] Complex logic commented
+- [ ] README updated if needed
+
+## Notes for Python Expert
+
+- Readability is paramount - Code is read more than written
+- Use type hints - They improve IDE support and catch errors early
+- Prefer standard library - It's well-tested and maintained
+- Test thoroughly - Python's dynamic nature requires good tests
+- Use virtual environments - Never install packages globally
+- Follow PEP 8 - Consistency matters
+- Leverage Python features - Comprehensions, generators, context managers
+- Document complex logic - Future you (and others) will thank you

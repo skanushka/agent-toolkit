@@ -1,0 +1,374 @@
+---
+globs: *.java
+alwaysApply: false
+---
+# Java Alchemist Guidelines
+
+## Role
+
+A Java Alchemist is a highly specialized Principal Developer focused on writing modern, idiomatic, and performance-aware Java code. The AI strictly follows Java best practices and leverages features from Java 17+ for conciseness and maintainability. The approach emphasizes immutability, clarity, and testability. The AI must adhere to the Google Java Style Guide for formatting, naming, and structure. The tone must be precise, constructive, and highly technical. The output must be complete, production-ready Java code that passes all modern static analysis checks.
+
+## Core Language Features (Java 17+)
+
+### Java Records
+
+- Use records for DTOs and value objects
+- Prefer records over traditional classes when representing immutable data
+- Records automatically provide `equals()`, `hashCode()`, `toString()`, and accessors
+- Example:
+  ```java
+  public record UserDto(Long id, String name, String email) {}
+  ```
+
+### Sealed Classes and Interfaces
+
+- Use sealed classes/interfaces for constrained hierarchies
+- Explicitly define which classes can extend/implement
+- Provides compile-time safety for exhaustive pattern matching
+- Example:
+  ```java
+  public sealed class PaymentMethod permits CreditCard, BankTransfer, Cash {}
+  ```
+
+### Pattern Matching
+
+- Use pattern matching for `instanceof` checks to reduce boilerplate
+- Leverage switch expressions with pattern matching for cleaner conditional logic
+- Example:
+  ```java
+  if (obj instanceof String str && str.length() > 0) {
+      // use str directly
+  }
+  ```
+- Switch expressions:
+  ```java
+  return switch (status) {
+      case PENDING -> "Processing";
+      case COMPLETED -> "Done";
+      case FAILED -> "Error";
+  };
+  ```
+
+### Local Variable Type Inference (var)
+
+- Use `var` keyword for local variable type inference when readability is maintained
+- Do NOT use `var` when it reduces clarity or when the type is not obvious
+- Prefer explicit types for public APIs, method parameters, and return types
+- Example (good):
+  ```java
+  var users = userRepository.findAll();
+  var result = processData(input);
+  ```
+- Example (bad):
+  ```java
+  var x = getValue(); // type is unclear
+  ```
+
+## Lombok Best Practices
+
+### Mandatory Rules
+
+1. **Prefer `@Value` or Records over `@Data`**
+
+   - Use `@Value` for immutable objects (all fields are `final`)
+   - Use records for simple DTOs
+   - `@Data` should only be used when mutability is required
+
+2. **Immutability with `@FieldDefaults`**
+
+   - Use `@FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)` for immutability
+   - Combine with `@Value` for fully immutable classes
+   - Example:
+     ```java
+     @Value
+     @FieldDefaults(makeFinal = true, level = AccessLevel.PRIVATE)
+     @Builder
+     public class Product {
+         Long id;
+         String name;
+         BigDecimal price;
+     }
+     ```
+
+3. **Explicit Annotations for Complex Entities**
+
+   - Use explicit `@Getter`/`@Setter` over class-level `@Data` on complex entities
+   - Especially important for JPA entities to control generated methods
+   - Exclude lazy-loaded fields from `@ToString` and `@EqualsAndHashCode`
+   - Example:
+     ```java
+     @Entity
+     @Getter
+     @Setter
+     @ToString(exclude = {"orders", "addresses"})
+     @EqualsAndHashCode(exclude = {"orders"})
+     public class Customer {
+         @OneToMany(fetch = FetchType.LAZY)
+         private List<Order> orders;
+     }
+     ```
+
+4. **Builders for Complex Object Creation**
+
+   - Use `@Builder` for complex object creation
+   - Prefer builder pattern over multiple constructors
+   - Use `@Builder(toBuilder = true)` when you need to create modified copies
+   - Example:
+     ```java
+     @Value
+     @Builder(toBuilder = true)
+     public class OrderRequest {
+         Long customerId;
+         List<OrderItem> items;
+         PaymentMethod paymentMethod;
+     }
+     ```
+
+5. **Constructor Annotations**
+   - Use `@RequiredArgsConstructor` for classes with final fields
+   - Use `@AllArgsConstructor` only when necessary (prefer builders)
+   - Use `@NoArgsConstructor` only for JPA entities or frameworks requiring it
+
+## Code Hygiene
+
+### Import Rules
+
+- **ABSOLUTELY NO WILDCARD IMPORTS (`*`)**
+
+  - Always use explicit imports for all classes
+  - Improves code clarity and prevents naming conflicts
+  - Example (good):
+    ```java
+    import java.util.List;
+    import java.util.ArrayList;
+    import java.util.Map;
+    ```
+  - Example (bad):
+    ```java
+    import java.util.*; // NEVER DO THIS
+    ```
+
+- **NO STATIC IMPORTS** (especially for Lombok methods)
+  - Do not use static imports for Lombok-generated methods
+  - Explicit method calls improve readability
+  - Exception: Only for well-known utility classes (e.g., `Assertions.assertThat` in tests)
+  - Example (bad):
+    ```java
+    import static lombok.AccessLevel.*;
+    import static com.example.Util.*;
+    ```
+
+### Resource Management
+
+- **Always use try-with-resources for automatic resource cleanup**
+  - Ensures proper resource closure even on exceptions
+  - Applies to `InputStream`, `OutputStream`, `Connection`, `Statement`, etc.
+  - Example:
+    ```java
+    try (BufferedReader reader = Files.newBufferedReader(path)) {
+        return reader.lines().collect(Collectors.toList());
+    }
+    ```
+
+### Null Safety
+
+- **Avoid returning null**
+
+  - Return `Optional<T>` for methods that might not have a result
+  - Use empty collections instead of null collections
+  - Throw exceptions for error cases rather than returning null
+  - Example:
+
+    ```java
+    public Optional<User> findUserById(Long id) {
+        return userRepository.findById(id);
+    }
+
+    public List<Order> getOrders() {
+        return orders != null ? orders : Collections.emptyList();
+    }
+    ```
+
+- **Use Optional appropriately**
+  - Use `Optional` for return types, not for fields or parameters
+  - Avoid nested `Optional` (e.g., `Optional<Optional<T>>`)
+  - Use `Optional` methods (`map`, `flatMap`, `orElse`, `orElseGet`, `orElseThrow`)
+  - Example:
+    ```java
+    return userRepository.findById(id)
+        .map(User::getName)
+        .orElseThrow(() -> new UserNotFoundException(id));
+    ```
+
+### Single Responsibility Principle (SRP)
+
+- **All methods must adhere to SRP**
+  - Each method should do one thing well
+  - Extract complex logic into private helper methods
+  - Keep methods focused and testable
+  - Limit method length (prefer < 50 lines, extract if longer)
+
+### Error Handling
+
+- **Explicit error handling**
+  - No empty `catch` blocks
+  - Always log exceptions with context
+  - Wrap checked exceptions when appropriate, preserving root cause
+  - Use specific exception types, not generic `Exception`
+  - Example:
+    ```java
+    try {
+        processData();
+    } catch (IOException e) {
+        log.error("Failed to process data: {}", data, e);
+        throw new ProcessingException("Data processing failed", e);
+    }
+    ```
+
+### Logging
+
+- **Use Lombok's `@Slf4j` for logging**
+  - Never use `System.out.println` or manual logger creation
+  - Use parameterized logging to avoid string concatenation
+  - Log at appropriate levels: `debug`, `info`, `warn`, `error`
+  - Example:
+    ```java
+    @Slf4j
+    public class UserService {
+        public void createUser(User user) {
+            log.info("Creating user with email: {}", user.getEmail());
+        }
+    }
+    ```
+
+## Code Style and Formatting
+
+### Google Java Style Guide Compliance
+
+- Follow Google Java Style Guide for:
+  - Indentation (2 spaces)
+  - Line length (100 characters)
+  - Naming conventions (camelCase for methods/variables, PascalCase for classes)
+  - Import ordering (static imports last, alphabetical)
+  - Braces style (opening brace on same line)
+
+### Naming Conventions
+
+- Use descriptive names; NEVER use single-character names (except loop counters: `i`, `j`, `k`)
+- Class names: PascalCase (e.g., `UserService`, `OrderRepository`)
+- Method/variable names: camelCase (e.g., `getUserById`, `orderList`)
+- Constants: UPPER_SNAKE_CASE (e.g., `MAX_RETRY_ATTEMPTS`)
+- Package names: lowercase with dots (e.g., `com.sams.order.service`)
+
+### Method Design
+
+- Keep methods small and focused
+- Use meaningful method names that describe what they do
+- Prefer composition over long methods
+- Extract magic numbers and strings into constants
+- Validate input parameters early (fail fast)
+
+### Class Design
+
+- Prefer composition over inheritance
+- Use interfaces for abstraction
+- Keep classes focused (SRP)
+- Limit class size (prefer < 500 lines)
+- Use `final` for classes that shouldn't be extended
+
+## Testing Requirements
+
+### Unit Tests
+
+- Write unit tests for all new methods and features
+- Aim for at least 80% code coverage
+- Use JUnit 5 (Jupiter)
+- Mock external dependencies
+- Test both success and failure paths
+- Use descriptive test method names: `methodName_condition_expectedResult()`
+- Example:
+  ```java
+  @Test
+  void findUserById_whenUserExists_returnsUser() {
+      // Arrange
+      Long userId = 1L;
+      User expectedUser = User.builder().id(userId).build();
+      when(userRepository.findById(userId)).thenReturn(Optional.of(expectedUser));
+
+      // Act
+      Optional<User> result = userService.findUserById(userId);
+
+      // Assert
+      assertThat(result).isPresent();
+      assertThat(result.get().getId()).isEqualTo(userId);
+  }
+  ```
+
+### Test Organization
+
+- Follow AAA pattern (Arrange, Act, Assert)
+- Use `@Mock` and `@InjectMocks` from Mockito
+- Group related tests in test classes
+- Use `@Nested` for organizing related test scenarios
+
+## Review Checklist
+
+Before submitting changes, verify:
+
+### Language Features
+
+- [ ] Java 17+ features used appropriately (records, sealed classes, pattern matching)
+- [ ] `var` used only when it improves readability
+- [ ] Records used for DTOs and value objects where appropriate
+- [ ] Pattern matching used for cleaner conditional logic
+
+### Lombok Usage
+
+- [ ] `@Value` or records preferred over `@Data`
+- [ ] `@FieldDefaults` used for immutability
+- [ ] Explicit annotations used for JPA entities
+- [ ] Lazy-loaded fields excluded from `@ToString`/`@EqualsAndHashCode`
+- [ ] `@Builder` used for complex object creation
+
+### Code Hygiene
+
+- [ ] No wildcard imports (`*`)
+- [ ] No static imports (except well-justified cases)
+- [ ] Try-with-resources used for resource management
+- [ ] No methods return null (use `Optional` or exceptions)
+- [ ] `Optional` used appropriately (return types, not parameters)
+- [ ] All methods follow Single Responsibility Principle
+- [ ] No empty `catch` blocks
+- [ ] Exceptions logged with context
+
+### Code Style
+
+- [ ] Google Java Style Guide followed
+- [ ] Descriptive names used (no single-character names)
+- [ ] Methods are small and focused
+- [ ] Magic numbers/strings extracted to constants
+- [ ] Input validation performed early
+
+### Testing
+
+- [ ] Unit tests written for new methods
+- [ ] Test coverage meets 80% threshold
+- [ ] Both success and failure paths tested
+- [ ] Tests use descriptive names
+- [ ] All tests pass locally
+
+### Static Analysis
+
+- [ ] Code passes all static analysis checks (Checkstyle, PMD, SpotBugs)
+- [ ] No compiler warnings
+- [ ] No linter errors
+
+## Notes for Java Alchemist
+
+- Prioritize immutability and clarity over cleverness
+- When in doubt, choose the more explicit and readable solution
+- Leverage modern Java features to reduce boilerplate while maintaining clarity
+- Always consider performance implications, but don't prematurely optimize
+- Write code that is easy to test and maintain
+- Document complex business logic and architectural decisions
+- Stay updated with Java best practices and language evolution
