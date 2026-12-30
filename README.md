@@ -1,195 +1,108 @@
-# AI Agent Rules
+# Agent Toolkit
 
-A comprehensive collection of specialized AI agent guidelines and rules for various software engineering roles and domains. These rules help AI assistants maintain consistent, high-quality code and follow best practices across different technologies and disciplines.
+[![Validate Agent Toolkit](https://github.com/skanushka/agent-toolkit/actions/workflows/validate.yml/badge.svg)](https://github.com/skanushka/agent-toolkit/actions/workflows/validate.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Rules](https://img.shields.io/badge/rules-23-brightgreen.svg)](./rules/README.md)
+[![Skills](https://img.shields.io/badge/skills-12-purple.svg)](./skills/README.md)
+[![Hooks](https://img.shields.io/badge/hooks-6-orange.svg)](./hooks/README.md)
 
-## 📋 Overview
+A curated, MIT-licensed, multi-agent engineering toolkit combining **23 lean engineering rules**, **12 procedure-driven skills**, and **6 zero-dependency lifecycle hooks** — authored once in portable formats and installable into **Antigravity**, **Claude Code**, **Cursor**, **Windsurf**, **GitHub Copilot**, and **`AGENTS.md`**.
 
-This repository contains a curated set of AI agent rules in Markdown format (`.mdc` files) that define behavioral guidelines, coding standards, and best practices for AI assistants working in different contexts. Each rule file represents a specialized role or domain expertise.
+## Three Pillars: When to Use What
 
-## 🎯 Available Rules
+| Pillar | Directory | Count | Purpose | How It Loads |
+|--------|-----------|-------|---------|--------------|
+| **Rules** | [`rules/`](./rules/README.md) | **23** | Coding standards, language idioms, domain invariants, and guardrails | Always-on (1 rule), glob-scoped, or on demand |
+| **Skills** | [`skills/`](./skills/README.md) | **12** | Multi-step workflows, scoring rubrics, templates, and orchestrators | Progressive disclosure (`description` -> full `SKILL.md`) |
+| **Hooks** | [`hooks/`](./hooks/README.md) | **6** | Deterministic shell guardrails, auto-formatting, and lifecycle checks | Event-driven (`SessionStart`, `PreToolUse`, `PostToolUse`, `Stop`) |
 
-### Core Engineering Practices
+## Quick Start
 
-- **`disciplined-engineer.mdc`** - A disciplined engineer writing maintainable, tested, and production-ready code. Emphasizes TDD, incremental commits, observability, and code hygiene.
+```bash
+git clone https://github.com/skanushka/agent-toolkit.git
+cd agent-toolkit
 
-  - Always applies: `true`
+# Browse all rules, skills, and hooks
+./scripts/install.sh --list
 
-- **`sequential-thinking-requirement.mdc`** - Mandatory requirement to use sequential thinking MCP tool for all tasks, regardless of complexity.
-  - Always applies: `true`
+# Install the full toolkit (rules + skills + hooks)
+./scripts/install.sh --tool antigravity --target /path/to/your-project
+./scripts/install.sh --tool claude      --target /path/to/your-project
+./scripts/install.sh --tool cursor      --target /path/to/your-project
+./scripts/install.sh --tool windsurf    --target /path/to/your-project
+./scripts/install.sh --tool copilot     --target /path/to/your-project
+./scripts/install.sh --tool agents-md   --target /path/to/your-project
 
-### Language-Specific Rules
-
-- **`java-alchemist.mdc`** - Modern Java development guidelines (Java 17+) focusing on immutability, records, sealed classes, pattern matching, and Lombok best practices.
-
-  - Applies to: `*.java` files
-
-- **`golang-senior-architect.mdc`** - Go language best practices and architectural patterns for senior developers.
-
-- **`python-expert.mdc`** - Modern Python development guidelines (Python 3.9+) focusing on type hints, PEP 8 compliance, async/await, and Pythonic code patterns.
-
-  - Applies to: `*.py` files
-
-- **`ui-master-craftsman.mdc`** - Frontend development guidelines for React/Vue.js focusing on Component-Driven Development, accessibility (A11y), performance, and Atomic Design.
-
-  - Applies to: `*.{tsx,ts,jsx,js,vue,css,scss,sass,less,html}` files
-
-- **`senior-backend-developer.mdc`** - Backend development best practices and patterns.
-
-### Specialized Roles
-
-- **`pragmatic-code-reviewer.mdc`** - Guidelines for conducting thorough, empathetic code reviews with structured checklists and actionable feedback.
-
-- **`pragmatic-solutions-architect.mdc`** - Solutions architecture guidelines balancing business goals, technical soundness, and long-term maintainability through evidence-based decisions.
-
-- **`security-expert.mdc`** - Security-focused guidelines emphasizing defense in depth, security by design, and comprehensive security practices.
-
-- **`cicd-gitlab-k8s-expert.mdc`** - CI/CD, GitLab, and Kubernetes expertise guidelines.
-
-- **`cloud-services-expert.mdc`** - Cloud services and infrastructure best practices.
-
-- **`database-expert.mdc`** - Database design and optimization guidelines covering SQL best practices, indexing strategies, migration management, and data integrity.
-
-  - Applies to: `*.{sql,py,go,java,ts,js}` files
-
-- **`testing-expert.mdc`** - Comprehensive testing strategies including TDD, test pyramid, mocking, and test organization best practices.
-
-- **`documentation-expert.mdc`** - Technical documentation guidelines for API docs, ADRs, README files, and maintaining clear, accurate documentation.
-
-## 📁 Project Structure
-
+# Install just one pillar
+./scripts/install.sh --tool claude --type rules  --category languages --target .
+./scripts/install.sh --tool claude --type skills --skills subagent-orchestrator,deep-investigate --target .
+./scripts/install.sh --tool antigravity --type hooks --target .
 ```
+
+### Tool Installation Layout
+
+| Tool | `--tool` | Rules | Skills | Hooks |
+|------|----------|-------|--------|-------|
+| **Antigravity** | `antigravity` | `.agent/rules/*.md` | `.agent/skills/*/SKILL.md` | `.agent/hooks/scripts/*.sh` + `.agent/hooks.json` |
+| **Claude Code** | `claude` | `.claude/rules/*.md` | `.claude/skills/*/SKILL.md` | `.claude/hooks/scripts/*.sh` + `hooks.settings.example.json` |
+| **Cursor** | `cursor` | `.cursor/rules/*.mdc` | `.cursor/skills/*/SKILL.md` | `.cursor/hooks/scripts/*.sh` |
+| **Windsurf** | `windsurf` | `.windsurf/rules/*.md` | `.windsurf/skills/*/SKILL.md` | `.windsurf/hooks/scripts/*.sh` |
+| **GitHub Copilot** | `copilot` | `.github/copilot-instructions.md` | `.github/skills/*/SKILL.md` | `.github/hooks/scripts/*.sh` |
+| **Universal** | `agents-md` | `AGENTS.md` | `.agents/skills/*/SKILL.md` | `.agents/hooks/scripts/*.sh` |
+
+## Highlights
+
+### [Rules (`rules/README.md`)](./rules/README.md) — 23 Rules
+- **Core (2):** `engineering-standards` (the only `alwaysApply: true` rule), `structured-reasoning`
+- **Languages & UI (6):** `java` (21+ LTS), `go` (1.22+), `python` (3.12+), `typescript-nodejs` (TS 5.x / Node 22+), `rust`, `frontend-ui` (React 19 / Vue 3 / WCAG 2.2 AA)
+- **Domains (10):** `backend-architecture`, `solutions-architecture`, `api-design` (RFC 9457), `database`, `security` (OWASP/ASVS), `cloud-architecture`, `cicd-kubernetes`, `infrastructure-as-code`, `observability-sre`, `ai-llm-engineering`
+- **Workflows (5):** `code-review`, `testing`, `debugging-rca`, `git-workflow`, `documentation`
+
+### [Skills (`skills/README.md`)](./skills/README.md) — 12 Skills
+- **Orchestration & Planning:** [`subagent-orchestrator`](./skills/subagent-orchestrator/SKILL.md) (5-dimension complexity scoring -> Tier 1/2/3 model routing), [`implementation-planner`](./skills/implementation-planner/SKILL.md), [`task-breakdown`](./skills/task-breakdown/SKILL.md)
+- **Design & Ideation:** [`brainstorm-solutions`](./skills/brainstorm-solutions/SKILL.md), [`solution-architect`](./skills/solution-architect/SKILL.md), [`design-doc-writer`](./skills/design-doc-writer/SKILL.md), [`adr-scribe`](./skills/adr-scribe/SKILL.md)
+- **Investigation & Operations:** [`deep-investigate`](./skills/deep-investigate/SKILL.md), [`codebase-archaeologist`](./skills/codebase-archaeologist/SKILL.md), [`migration-strategist`](./skills/migration-strategist/SKILL.md), [`incident-postmortem`](./skills/incident-postmortem/SKILL.md), [`perf-profiler`](./skills/perf-profiler/SKILL.md)
+
+### [Hooks (`hooks/README.md`)](./hooks/README.md) — 6 Hooks
+- **PreToolUse Guards:** [`secret-guard.sh`](./hooks/scripts/secret-guard.sh), [`destructive-command-guard.sh`](./hooks/scripts/destructive-command-guard.sh), [`protected-files-guard.sh`](./hooks/scripts/protected-files-guard.sh)
+- **PostToolUse / Lifecycle:** [`auto-format.sh`](./hooks/scripts/auto-format.sh), [`session-context.sh`](./hooks/scripts/session-context.sh), [`completion-gate.sh`](./hooks/scripts/completion-gate.sh)
+- Ready-to-use configs: [`antigravity.hooks.json`](./hooks/presets/antigravity.hooks.json) and [`claude.settings.json`](./hooks/presets/claude.settings.json)
+
+## Repository Structure
+
+```text
 .
-├── rules/
-│   ├── cicd-gitlab-k8s-expert.mdc
-│   ├── cloud-services-expert.mdc
-│   ├── database-expert.mdc
-│   ├── disciplined-engineer.mdc
-│   ├── documentation-expert.mdc
-│   ├── golang-senior-architect.mdc
-│   ├── java-alchemist.mdc
-│   ├── pragmatic-code-reviewer.mdc
-│   ├── pragmatic-solutions-architect.mdc
-│   ├── python-expert.mdc
-│   ├── security-expert.mdc
-│   ├── senior-backend-developer.mdc
-│   ├── sequential-thinking-requirement.mdc
-│   ├── testing-expert.mdc
-│   └── ui-master-craftsman.mdc
+├── .github/workflows/validate.yml
+├── rules/         # 23 modular engineering rules + rules/README.md
+│   ├── core/
+│   ├── languages/
+│   ├── domains/
+│   └── workflows/
+├── skills/        # 12 procedure-driven skills + skills/README.md
+├── hooks/         # 6 zero-dependency shell hooks, 2 presets + hooks/README.md
+│   ├── presets/
+│   └── scripts/
+├── scripts/
+│   ├── install.sh     # Unified multi-tool installer (rules, skills, hooks)
+│   └── validate.sh    # Schema, link, syntax, JSON, hook, and install smoke tests
+├── templates/
+│   ├── rule-template.md
+│   ├── skill-template.md
+│   └── hook-template.sh
+├── CONTRIBUTING.md
+├── GUIDELINES.md
+├── LICENSE
 └── README.md
 ```
 
-## 🚀 Usage
+## Contributing & Validation
 
-### For Cursor IDE
+Read [GUIDELINES.md](./GUIDELINES.md) for authoring standards and [CONTRIBUTING.md](./CONTRIBUTING.md) for the PR workflow. Run the full verification suite locally:
 
-These rules are designed to work with Cursor IDE's AI agent system. To use them:
-
-1. **Copy the rules** to your Cursor rules directory (typically `~/.cursor/rules/` or your project's `.cursorrules` file)
-2. **Reference specific rules** in your project configuration
-3. **Configure glob patterns** for language-specific rules to auto-apply
-
-### Rule File Format
-
-Each rule file follows this structure:
-
-```yaml
----
-alwaysApply: true|false
-globs: "*.java"  # Optional: file patterns to apply rule to
----
-
-# Rule Title
-
-## Role
-Description of the AI agent role...
-
-## Guidelines
-Detailed guidelines and best practices...
+```bash
+./scripts/validate.sh
 ```
 
-### Configuration Options
+## License
 
-- **`alwaysApply`**: When `true`, the rule applies to all interactions. When `false`, it only applies when explicitly referenced or when file patterns match.
-- **`globs`**: Optional file pattern matching (e.g., `*.java`, `*.{tsx,ts,jsx,js}`) to automatically apply rules based on file type.
-
-## 📚 Rule Categories
-
-### Always Applied Rules
-
-These rules are active for all interactions:
-
-- `disciplined-engineer.mdc`
-- `sequential-thinking-requirement.mdc`
-
-### Language-Specific Rules
-
-Automatically applied based on file extensions:
-
-- Java: `java-alchemist.mdc`
-- Python: `python-expert.mdc`
-- Frontend: `ui-master-craftsman.mdc`
-- Go: `golang-senior-architect.mdc`
-- Database/SQL: `database-expert.mdc` (applies to SQL and code files that interact with databases)
-
-### Context-Specific Rules
-
-Applied when working in specific domains:
-
-- Code Reviews: `pragmatic-code-reviewer.mdc`
-- Architecture: `pragmatic-solutions-architect.mdc`
-- Security: `security-expert.mdc`
-- CI/CD: `cicd-gitlab-k8s-expert.mdc`
-- Cloud: `cloud-services-expert.mdc`
-- Testing: `testing-expert.mdc`
-- Documentation: `documentation-expert.mdc`
-
-## 🎨 Key Principles Across Rules
-
-While each rule has domain-specific guidelines, common themes include:
-
-- **Code Quality**: Maintainability, testability, and clarity
-- **Best Practices**: Framework and language-specific conventions
-- **Security**: Input validation, secure defaults, defense in depth
-- **Testing**: Comprehensive test coverage (unit, integration, E2E)
-- **Documentation**: Clear code, comments explaining "why", not "what"
-- **Observability**: Logging, metrics, error tracing
-- **Collaboration**: Clear communication, constructive feedback
-
-## 🤝 Contributing
-
-Contributions are welcome! To add or improve rules:
-
-1. **Fork the repository**
-2. **Create a new rule file** or modify existing ones
-3. **Follow the rule file format** with proper frontmatter
-4. **Update this README** to include your new rule
-5. **Submit a pull request** with a clear description
-
-### Rule Writing Guidelines
-
-- Be specific and actionable
-- Include examples where helpful
-- Define clear checklists and criteria
-- Specify when rules apply (always vs. context-specific)
-- Use consistent formatting and structure
-- Reference industry standards and best practices
-
-## 📝 License
-
-This project is open source. Please check the license file for details.
-
-## 🔗 Related Resources
-
-- [Cursor IDE Documentation](https://cursor.sh/docs)
-- [AI Agent Configuration](https://cursor.sh/docs/agent-rules)
-
-## 📊 Rule Statistics
-
-- **Total Rules**: 15
-- **Always Applied**: 2
-- **Language-Specific**: 5
-- **Domain-Specific**: 8
-
----
-
-**Note**: These rules are designed to enhance AI assistant behavior in software development contexts. They should be adapted to your team's specific needs and conventions.
+Released under the [MIT License](./LICENSE).

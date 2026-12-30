@@ -1,0 +1,76 @@
+{
+  "agent-toolkit-session-context": {
+    "SessionStart": [
+      {
+        "type": "command",
+        "command": "./hooks/scripts/session-context.sh",
+        "timeout": 10
+      }
+    ]
+  },
+  "agent-toolkit-secret-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command|write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/scripts/secret-guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "agent-toolkit-destructive-command-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "run_command",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/scripts/destructive-command-guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "agent-toolkit-protected-files-guard": {
+    "PreToolUse": [
+      {
+        "matcher": "write_file|edit_file|read_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/scripts/protected-files-guard.sh",
+            "timeout": 5
+          }
+        ]
+      }
+    ]
+  },
+  "agent-toolkit-auto-format": {
+    "PostToolUse": [
+      {
+        "matcher": "write_file|edit_file",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "./hooks/scripts/auto-format.sh",
+            "timeout": 15
+          }
+        ]
+      }
+    ]
+  },
+  "agent-toolkit-completion-gate": {
+    "Stop": [
+      {
+        "type": "command",
+        "command": "./hooks/scripts/completion-gate.sh",
+        "timeout": 15
+      }
+    ]
+  }
+}
